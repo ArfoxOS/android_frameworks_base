@@ -21,6 +21,7 @@
 
 #include <filesystem>
 #include <vector>
+#include <unordered_map>
 
 #include <stdint.h>
 #include <inttypes.h>
@@ -692,6 +693,19 @@ bool BootAnimation::findBootAnimationFileInternal(const std::vector<std::string>
     return false;
 }
 
+std::string getBootAnimationPath() {
+    const std::string prop = android::base::GetProperty(
+            "persist.sys.arfox.bootanimation", "");
+    static const std::unordered_map<std::string, std::string> kPaths = {
+            {"arfox", "/product/media/bootanimation.zip"},
+            {"minimalist", "/product/media/minimalist.zip"},
+            {"foxyou", "/product/media/foxyou.zip"},
+            {"fox", "/product/media/fox.zip"},
+    };
+    const auto it = kPaths.find(prop);
+    return it != kPaths.end() ? it->second : "/product/media/bootanimation.zip";
+}
+
 void BootAnimation::findBootAnimationFile() {
     ATRACE_CALL();
     const bool playDarkAnim = android::base::GetIntProperty("ro.boot.theme", 0) == 1;
@@ -699,7 +713,7 @@ void BootAnimation::findBootAnimationFile() {
         android::base::GetProperty("ro.product.bootanim.file", playDarkAnim ?
         PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE);
     static const std::vector<std::string> bootFiles = {
-        APEX_BOOTANIMATION_FILE, productBootanimationFile,
+        APEX_BOOTANIMATION_FILE, getBootAnimationPath(),
         OEM_BOOTANIMATION_FILE, SYSTEM_BOOTANIMATION_FILE
     };
     static const std::vector<std::string> shutdownFiles = {
