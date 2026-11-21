@@ -90,6 +90,8 @@ public final class CategoryKey {
             "com.android.settings.category.ia.sc_device_finders";
     public static final String CATEGORY_SC_SYSTEM_AND_UPDATES =
             "com.android.settings.category.ia.sc_system_and_updates";
+    public static final String CATEGORY_ARFOX =
+            "com.android.settings.category.ia.arfox";
     public static final String CATEGORY_SC_CELLULAR_NETWORK_SECURITY =
             "com.android.settings.category.ia.sc_cellular_network_security";
 
