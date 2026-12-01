@@ -348,6 +348,13 @@ public class TileUtils {
                 // Do not allow any app to add to settings, only system ones.
                 continue;
             }
+            // Hide "Google services & preferences" tile
+            if (IA_SETTINGS_ACTION.equals(intent.getAction())
+                    && "com.google.android.gms".equals(resolved.activityInfo.packageName)
+                    && resolved.activityInfo.name != null
+                    && resolved.activityInfo.name.endsWith("GoogleSettingsIALink")) {
+                continue;
+            }
             final ActivityInfo activityInfo = resolved.activityInfo;
             final Bundle metaData = activityInfo.metaData;
             loadTile(user, addedCache, defaultCategory, outTiles, intent, metaData, activityInfo);
