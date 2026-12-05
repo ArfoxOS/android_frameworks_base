@@ -22,6 +22,7 @@ import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
 import com.android.systemui.qs.tileimpl.QSTileImpl
+import com.android.systemui.qs.tiles.AdGuardDnsTile
 import com.android.systemui.qs.tiles.AmbientDisplayTile
 import com.android.systemui.qs.tiles.AODTile
 import com.android.systemui.qs.tiles.CaffeineTile
@@ -50,6 +51,12 @@ interface LineageModule {
     @IntoMap
     @ClassKey(AccessoryPopupStartable::class)
     fun bindAccessoryPopupStartable(startable: AccessoryPopupStartable): CoreStartable
+
+    /** Inject AdGuardDnsTile into tileMap in QSModule */
+    @Binds
+    @IntoMap
+    @StringKey(AdGuardDnsTile.TILE_SPEC)
+    fun bindAdGuardDnsTile(adGuardDnsTile: AdGuardDnsTile): QSTileImpl<*>
 
     /** Inject AmbientDisplayTile into tileMap in QSModule */
     @Binds
@@ -112,6 +119,7 @@ interface LineageModule {
     fun bindVpnTile(vpnTile: VpnTile): QSTileImpl<*>
 
     companion object {
+        const val ADGUARD_DNS_TILE_SPEC = "adguard_dns"
         const val AMBIENT_DISPLAY_TILE_SPEC = "ambient_display"
         const val AOD_TILE_SPEC = "aod"
         const val CAFFEINE_TILE_SPEC = "caffeine"
@@ -122,6 +130,21 @@ interface LineageModule {
         const val SYNC_TILE_SPEC = "sync"
         const val USB_TETHER_TILE_SPEC = "usb_tether"
         const val VPN_TILE_SPEC = "vpn"
+
+        @Provides
+        @IntoMap
+        @StringKey(ADGUARD_DNS_TILE_SPEC)
+        fun provideAdGuardDnsTileConfig(uiEventLogger: QsEventLogger): QSTileConfig =
+            QSTileConfig(
+                tileSpec = TileSpec.create(ADGUARD_DNS_TILE_SPEC),
+                uiConfig =
+                    QSTileUIConfig.Resource(
+                        iconRes = R.drawable.ic_qs_adguard_dns,
+                        labelRes = R.string.quick_settings_adguard_dns_label
+                    ),
+                instanceId = uiEventLogger.getNewInstanceId(),
+                category = TileCategory.CONNECTIVITY,
+            )
 
         @Provides
         @IntoMap

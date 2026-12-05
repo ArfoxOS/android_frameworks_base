@@ -62,6 +62,11 @@
     <string name="accessibility_quick_settings_ambient_display_off">Ambient display off.</string>
     <string name="accessibility_quick_settings_ambient_display_on">Ambient display on.</string>
 
+    <!-- AdGuard DNS QS tile -->
+    <string name="quick_settings_adguard_dns_label">AdGuard DNS</string>
+    <string name="accessibility_quick_settings_adguard_dns_off">AdGuard DNS off.</string>
+    <string name="accessibility_quick_settings_adguard_dns_on">AdGuard DNS on.</string>
+
     <!-- AOD QS tile -->
     <string name="quick_settings_aod_label">AOD</string>
     <string name="quick_settings_aod_off_powersave_label">AOD off\nBattery saver</string>
