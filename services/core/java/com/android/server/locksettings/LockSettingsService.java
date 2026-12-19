@@ -4045,8 +4045,12 @@ public class LockSettingsService extends ILockSettings.Stub {
                 if (userOwnsFrpCredential(mContext, user)) {
                     if (!isUserSecure(user.id)) {
                         Slogf.d(TAG, "Clearing FRP credential tied to user %d", user.id);
-                        mStorage.writePersistentDataBlock(PersistentData.TYPE_NONE, user.id,
-                                0, null);
+                        try {
+                            mStorage.writePersistentDataBlock(PersistentData.TYPE_NONE, user.id,
+                                    0, null);
+                        } catch (SecurityException e) {
+                            Slog.w(TAG, "Failed to clear FRP credential", e);
+                        }
                     }
                     return;
                 }
