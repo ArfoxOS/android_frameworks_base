@@ -4583,10 +4583,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             livingUsers = mInjector.getUserManagerInternal()
                     .getUsers(UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS);
         }
+        final boolean gappsGrantPending = android.provider.Settings.Global.getInt(
+                mContext.getContentResolver(), "arfox_gapps_pending_grant", 0) == 1;
         final int livingUserCount = livingUsers.size();
         for (int i = 0; i < livingUserCount; i++) {
             final int userId = livingUsers.get(i).id;
-            final boolean isPermissionUpgradeNeeded = !Objects.equals(
+            final boolean isPermissionUpgradeNeeded = gappsGrantPending || !Objects.equals(
                     mPermissionManager.getDefaultPermissionGrantFingerprint(userId),
                     Build.VERSION.INCREMENTAL);
             if (isPermissionUpgradeNeeded) {
@@ -4599,6 +4601,10 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             mLegacyPermissionManager.grantDefaultPermissions(userId);
             mPermissionManager.setDefaultPermissionGrantFingerprint(
                     Build.VERSION.INCREMENTAL, userId);
+        }
+        if (gappsGrantPending) {
+            android.provider.Settings.Global.putInt(
+                    mContext.getContentResolver(), "arfox_gapps_pending_grant", 0);
         }
         if (grantPermissionsUserIds == EMPTY_INT_ARRAY) {
             // If we did not grant default permissions, we preload from this the
