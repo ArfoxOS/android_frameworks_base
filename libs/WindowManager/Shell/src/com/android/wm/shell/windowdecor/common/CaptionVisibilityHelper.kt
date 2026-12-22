@@ -19,6 +19,8 @@ package com.android.wm.shell.windowdecor.common
 import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.content.Context
+import android.provider.Settings
 import android.view.Display
 import android.view.WindowManager
 import android.window.DesktopExperienceFlags
@@ -37,12 +39,15 @@ import java.util.Optional
  * Resolves whether, given a task and its associated display that it is currently on, to create the
  * app's caption or not.
  */
-class CaptionVisibilityHelper(
+class CaptionVisibilityHelper
+@JvmOverloads
+constructor(
     private val displayController: DisplayController,
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
     private val desktopState: DesktopState,
     private val bubbleController: Optional<BubbleController>,
     private val lockTaskChangeListener: LockTaskChangeListener,
+    private val context: Context? = null,
 ) {
     var splitScreenController: SplitScreenController? = null
 
@@ -73,6 +78,14 @@ class CaptionVisibilityHelper(
     ): Boolean {
         if (taskInfo.windowingMode == WINDOWING_MODE_FREEFORM) {
             return true
+        }
+
+        if (
+            display.type == Display.TYPE_INTERNAL &&
+                (!isArfoxDesktopModeEnabled() ||
+                    display.minSizeDimensionDp < WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP)
+        ) {
+            return false
         }
 
         if (
@@ -174,5 +187,10 @@ class CaptionVisibilityHelper(
         // If on default display and on Large Screen (unfolded), show app handle
         return desktopState.overridesShowAppHandle &&
             display.minSizeDimensionDp >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP
+    }
+
+    private fun isArfoxDesktopModeEnabled(): Boolean {
+        val resolver = context?.contentResolver ?: return true
+        return Settings.Global.getInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE, 0) != 0
     }
 }

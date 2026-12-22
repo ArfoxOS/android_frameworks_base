@@ -65,6 +65,12 @@ final class InputGestureManager {
             KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON
                     | KeyEvent.META_META_ON;
 
+    /**
+     * OPENBOOK: Meta+1…9 act on the Nth app on the taskbar: open it, bring its window forward,
+     * or minimize the window in front.
+     */
+    static final int KEY_GESTURE_TYPE_OPENBOOK_TASKBAR_APP = 10001;
+
     private final Context mContext;
 
     private static final Object mGestureLock = new Object();
@@ -406,6 +412,15 @@ final class InputGestureManager {
                             KeyEvent.KEYCODE_G,
                             KeyEvent.META_META_ON,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
+                            /* allowCaptureByFocusedWindow= */ true));
+        }
+        // OPENBOOK: Meta+1…9, the taskbar's apps. An app that captures the keyboard keeps them.
+        for (int keycode = KeyEvent.KEYCODE_1; keycode <= KeyEvent.KEYCODE_9; keycode++) {
+            systemShortcuts.add(
+                    createKeyGesture(
+                            keycode,
+                            KeyEvent.META_META_ON,
+                            KEY_GESTURE_TYPE_OPENBOOK_TASKBAR_APP,
                             /* allowCaptureByFocusedWindow= */ true));
         }
         synchronized (mGestureLock) {

@@ -21,6 +21,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.app.WindowConfiguration.windowingModeToString
 import android.content.Context
+import android.database.ContentObserver
 import android.hardware.devicestate.DeviceState
 import android.hardware.devicestate.DeviceStateManager
 import android.hardware.input.InputManager
@@ -32,6 +33,7 @@ import android.util.IndentingPrintWriter
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
+import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
@@ -82,17 +84,23 @@ class DesktopDisplayModeController(
             false,
         )
 
+    private var lastAutoDesktopActive: Boolean = false
+    private var desktopTriggeredByAuto: Boolean = false
+
     private val inputDeviceListener =
         object : InputManager.InputDeviceListener {
             override fun onInputDeviceAdded(deviceId: Int) {
+                syncAutoDesktopMode()
                 updateDefaultDisplayWindowingMode()
             }
 
             override fun onInputDeviceChanged(deviceId: Int) {
+                syncAutoDesktopMode()
                 updateDefaultDisplayWindowingMode()
             }
 
             override fun onInputDeviceRemoved(deviceId: Int) {
+                syncAutoDesktopMode()
                 updateDefaultDisplayWindowingMode()
             }
         }
@@ -137,6 +145,29 @@ class DesktopDisplayModeController(
 
     private fun onInit() {
         shellCommandHandler.addDumpCallback(this::dump, this)
+        val arfoxObserver =
+            object : ContentObserver(mainHandler) {
+                override fun onChange(selfChange: Boolean) {
+                    syncAutoDesktopMode()
+                    updateDefaultDisplayWindowingMode()
+                }
+            }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ARFOX_DESKTOP_MODE),
+            /* notifyForDescendants= */ false,
+            arfoxObserver,
+        )
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ARFOX_DESKTOP_MODE_ON_KEYBOARD),
+            /* notifyForDescendants= */ false,
+            arfoxObserver,
+        )
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ARFOX_DESKTOP_MODE_ON_MOUSE),
+            /* notifyForDescendants= */ false,
+            arfoxObserver,
+        )
+        syncAutoDesktopMode()
         if (Flags.enableDesktopFirstUserChangeBugfix()) {
             shellController.addUserChangeListener(
                 object : UserChangeListener {
@@ -246,6 +277,10 @@ class DesktopDisplayModeController(
             return true
         }
 
+        if (isArfoxDesktopModeEnabled() && isLargeScreenDefaultDisplay()) {
+            return true
+        }
+
         val isDefaultDisplayDesktopEligible = isDefaultDisplayDesktopEligible()
         logV(
             "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDefaultDisplayDesktopEligible=%b",
@@ -298,6 +333,13 @@ class DesktopDisplayModeController(
         return TOUCH_FIRST_DISPLAY_WINDOWING_MODE
     }
 
+    private fun isArfoxDesktopModeEnabled(): Boolean =
+        Settings.Global.getInt(
+            context.contentResolver,
+            Settings.Global.ARFOX_DESKTOP_MODE,
+            0,
+        ) != 0
+
     private fun isExtendedDisplayEnabled(): Boolean {
         if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue) {
             return rootTaskDisplayAreaOrganizer
@@ -330,6 +372,51 @@ class DesktopDisplayModeController(
                 !device.isVirtual() && device.isFullKeyboard() && device.isEnabled()
             } ?: false
         }
+
+    private fun hasAnyMouseDevice() =
+        inputManager.inputDeviceIds.any { deviceId ->
+            inputManager.getInputDevice(deviceId)?.let { device ->
+                !device.isVirtual() &&
+                    device.isEnabled() &&
+                    (device.supportsSource(InputDevice.SOURCE_MOUSE) ||
+                        device.supportsSource(InputDevice.SOURCE_TOUCHPAD))
+            } ?: false
+        }
+
+    private fun isLargeScreenDefaultDisplay(): Boolean {
+        val display = displayController.getDisplay(DEFAULT_DISPLAY) ?: return false
+        return display.minSizeDimensionDp >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP
+    }
+
+    private fun syncAutoDesktopMode() {
+        if (!isLargeScreenDefaultDisplay()) {
+            return
+        }
+        val resolver = context.contentResolver
+        val currentEnabled =
+            Settings.Global.getInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE, 0) != 0
+        if (!currentEnabled) {
+            desktopTriggeredByAuto = false
+        }
+        val onKeyboard =
+            Settings.Global.getInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE_ON_KEYBOARD, 0) != 0
+        val onMouse =
+            Settings.Global.getInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE_ON_MOUSE, 0) != 0
+        val autoActive =
+            (onKeyboard && hasAnyPhysicalKeyboardDevice()) || (onMouse && hasAnyMouseDevice())
+        if (autoActive != lastAutoDesktopActive) {
+            lastAutoDesktopActive = autoActive
+            if (autoActive) {
+                if (!currentEnabled) {
+                    desktopTriggeredByAuto = true
+                    Settings.Global.putInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE, 1)
+                }
+            } else if (desktopTriggeredByAuto) {
+                desktopTriggeredByAuto = false
+                Settings.Global.putInt(resolver, Settings.Global.ARFOX_DESKTOP_MODE, 0)
+            }
+        }
+    }
 
     private fun isDefaultDisplayDesktopEligible(): Boolean {
         return desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)

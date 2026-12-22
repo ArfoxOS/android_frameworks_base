@@ -15059,6 +15059,29 @@ public final class Settings {
                 "force_desktop_mode_on_external_displays";
 
         /**
+         * Whether ArfoxOS Desktop Mode is enabled on the default display.
+         * @hide
+         */
+        @Readable
+        public static final String ARFOX_DESKTOP_MODE = "arfox_desktop_mode";
+
+        /**
+         * Whether ArfoxOS Desktop Mode auto-enables when a physical keyboard is connected.
+         * @hide
+         */
+        @Readable
+        public static final String ARFOX_DESKTOP_MODE_ON_KEYBOARD =
+                "arfox_desktop_mode_on_keyboard";
+
+        /**
+         * Whether ArfoxOS Desktop Mode auto-enables when a mouse or touchpad is connected.
+         * @hide
+         */
+        @Readable
+        public static final String ARFOX_DESKTOP_MODE_ON_MOUSE =
+                "arfox_desktop_mode_on_mouse";
+
+        /**
          * Whether to allow non-resizable apps to be shown in multi-window. The app will be
          * letterboxed if the request orientation is not met, and will be shown in size-compat
          * mode if the container size has changed.

@@ -1470,13 +1470,15 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static CaptionVisibilityHelper provideCaptionVisibilityHelper(
+            Context context,
             @NonNull DisplayController displayController,
             @NonNull DesktopModeCompatPolicy desktopModeCompatPolicy,
             @NonNull DesktopState desktopState,
             Optional<BubbleController> bubbleController,
             LockTaskChangeListener lockTaskChangeListener) {
         return new CaptionVisibilityHelper(displayController,
-                desktopModeCompatPolicy, desktopState, bubbleController, lockTaskChangeListener);
+                desktopModeCompatPolicy, desktopState, bubbleController, lockTaskChangeListener,
+                context);
     }
 
     @WMSingleton
