@@ -48,6 +48,7 @@ import dagger.multibindings.IntoMap
     includes =
         [
             BouncerOverlayModule::class,
+            CalendarOverlayModule::class,
             CommunalSceneModule::class,
             DreamSceneModule::class,
             DualShadeEducationInteractorModule::class,
@@ -144,6 +145,7 @@ interface SceneContainerFrameworkModule {
                     listOfNotNull(
                         Overlays.NotificationsShade,
                         Overlays.QuickSettingsShade,
+                        Overlays.Calendar,
                         Overlays.QuickActions.takeIf { StatusBarPopupChips.isEnabled },
                         Overlays.Bouncer,
                     ),

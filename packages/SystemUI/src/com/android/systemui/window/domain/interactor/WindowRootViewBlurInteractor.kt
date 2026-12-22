@@ -28,6 +28,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.PRIMARY_BOUNCER
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.window.data.repository.BlurAppliedListener
 import com.android.systemui.window.data.repository.WindowRootViewBlurRepository
 import com.android.systemui.window.shared.model.BlurEffect
@@ -103,8 +104,10 @@ constructor(
     val isBlurCurrentlySupported: StateFlow<Boolean> = repository.isBlurSupported
 
     /** Whether the blurred wallpaper is supported. This feature is disabled on desktop. */
-    val isBlurredWallpaperOnShadeSupported: Boolean =
-        resources.getBoolean(R.bool.config_supportBlurredWallpaper)
+    val isBlurredWallpaperOnShadeSupported: Boolean
+        get() =
+            resources.getBoolean(R.bool.config_supportBlurredWallpaper) &&
+                !StatusBarForDesktop.isEnabled
 
     /** Radius of blur to be applied on the window root view. */
     val blurRadiusRequestedByShade: StateFlow<Float> = repository.blurRequestedByShade.asStateFlow()

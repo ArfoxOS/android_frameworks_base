@@ -31,6 +31,9 @@ object Overlays {
      */
     @JvmField val Bouncer = OverlayKey("bouncer")
 
+    /** Calendar popup overlay shown when clicking the clock in Desktop Mode. */
+    @JvmField val Calendar = OverlayKey("calendar")
+
     /**
      * The notifications shade overlay primarily shows a scrollable list of notifications.
      *

@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -236,21 +237,18 @@ fun StatusBarRoot(
 
     // Let the DesktopStatusBar compose all the UI if [useDesktopStatusBar] is true.
     if (StatusBarForDesktop.isEnabled && statusBarViewModel.useDesktopStatusBar) {
+        val view = LocalView.current
+        DisposableEffect(view, appHandlesViewModel) {
+            val handle = HomeStatusBarTouchExclusionRegionBinder.bind(view, appHandlesViewModel)
+            onDispose { handle.dispose() }
+        }
         DesktopStatusBar(
             viewModel = statusBarViewModel,
             clockViewModelFactory = clockViewModelFactory,
             statusBarIconController = iconController,
             iconManagerFactory = tintedIconManagerFactory,
             iconViewStore = iconViewStore,
-            modifier =
-                modifier.forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
-                    position,
-                    size,
-                    isConsumed ->
-                    // This call is needed to make sure the shade is preemptively moved to the
-                    // display that the user is currently interacting with.
-                    statusBarViewModel.onShadeExpansionIntent(position.x, size.width, isConsumed)
-                },
+            modifier = modifier,
         )
         return
     }

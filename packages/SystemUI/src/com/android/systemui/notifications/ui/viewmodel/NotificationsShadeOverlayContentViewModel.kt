@@ -53,6 +53,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -73,7 +74,7 @@ constructor(
     val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
     @ShadeDisplayAware private val resources: Resources,
     @ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
-    desktopInteractor: DesktopInteractor,
+    private val desktopInteractor: DesktopInteractor,
     val sceneInteractor: SceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -121,11 +122,21 @@ constructor(
      */
     val isTransparencyEnabled: Boolean by
         if (Flags.notificationShadeBlur()) {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported
+                combine(
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                    desktopInteractor.useDesktopStatusBar,
+                ) { blurSupported, desktop ->
+                    blurSupported && !desktop
+                }
             } else {
                 MutableStateFlow(false)
             }
-            .hydratedStateOf()
+            .hydratedStateOf(
+                initialValue =
+                    Flags.notificationShadeBlur() &&
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                        !desktopInteractor.useDesktopStatusBar.value
+            )
 
     /**
      * The horizontal alignment of the notifications shade panel. Ignored on narrow screens, where
@@ -150,6 +161,7 @@ constructor(
      */
     fun calculateTargetBlurRadius(transitionState: TransitionState): Float {
         return when {
+            desktopInteractor.useDesktopStatusBar.value -> 0f
             !windowRootViewBlurInteractor.isBlurCurrentlySupported.value -> 0f
             Overlays.NotificationsShade !in transitionState.currentOverlays -> 0f
             Overlays.Bouncer in transitionState.currentOverlays -> blurConfig.maxBlurRadiusPx

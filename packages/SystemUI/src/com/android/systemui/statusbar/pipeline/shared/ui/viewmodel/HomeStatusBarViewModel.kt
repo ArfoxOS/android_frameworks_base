@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.annotation.ColorInt
+import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.RectF
@@ -45,10 +46,12 @@ import com.android.systemui.log.core.MessageInitializer
 import com.android.systemui.log.core.MessagePrinter
 import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.log.table.logDiffsForTable
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementToggleInteractor
@@ -67,6 +70,7 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
+import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
 import com.android.systemui.statusbar.notification.shared.StatusBarHeadline
@@ -292,7 +296,7 @@ constructor(
     statusBarNotificationIconsInteractor: StatusBarNotificationIconsInteractor,
     @DisplayAware statusBarVisibilityInteractor: StatusBarVisibilityInteractor,
     override val operatorNameViewModel: StatusBarOperatorNameViewModel,
-    sceneInteractor: SceneInteractor,
+    private val sceneInteractor: SceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementToggleInteractor,
@@ -311,6 +315,7 @@ constructor(
     private val userLogoutInteractor: UserLogoutInteractor,
     private val scrollToTopInteractor: ScrollToTopInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
+    private val activityStarter: ActivityStarter,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -498,6 +503,28 @@ constructor(
         // TODO: b/478352392 - Consider achieving the same effect by hiding InputMethodPicker upon
         // "out-of-bounds click" instead, via SceneContainerViewModel.onEmptySpaceMotionEvent().
         imeIndicatorChipInteractor.hideInputMethodPicker(thisDisplayId)
+        if (useDesktopStatusBar && StatusBarForDesktop.isEnabled) {
+            if (Overlays.Calendar in sceneInteractor.currentOverlays.value) {
+                sceneInteractor.hideOverlay(
+                    Overlays.Calendar,
+                    "HomeStatusBarViewModel.onClockClicked",
+                )
+            } else {
+                shadeExpansionTargetDisplayInteractor.updateShadeDisplayIfNeeded(thisDisplayId)
+                sceneInteractor.hideOverlay(
+                    Overlays.NotificationsShade,
+                    "HomeStatusBarViewModel.onClockClicked",
+                )
+                sceneInteractor.hideOverlay(
+                    Overlays.QuickSettingsShade,
+                    "HomeStatusBarViewModel.onClockClicked",
+                )
+                sceneInteractor.showOverlay(
+                    Overlays.Calendar,
+                    "HomeStatusBarViewModel.onClockClicked",
+                )
+            }
+        }
     }
 
     override fun onSpacerClicked() {
@@ -519,10 +546,15 @@ constructor(
     }
 
     override fun onQuickSettingsChipClicked() {
+        sceneInteractor.hideOverlay(Overlays.Calendar, "HomeStatusBarViewModel.onQuickSettingsChipClicked")
         displayAwareShadeElementToggleInteractor.toggleShadeElement(qsShadeElement, thisDisplayId)
     }
 
     override fun onNotificationIconChipClicked() {
+        sceneInteractor.hideOverlay(
+            Overlays.Calendar,
+            "HomeStatusBarViewModel.onNotificationIconChipClicked",
+        )
         displayAwareShadeElementToggleInteractor.toggleShadeElement(
             notificationElement,
             thisDisplayId,

@@ -17,16 +17,20 @@
 package com.android.systemui.desktop.domain.interactor
 
 import android.content.res.Resources
+import android.provider.Settings
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.onConfigChanged
+import com.android.systemui.util.settings.GlobalSettings
+import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -38,6 +42,7 @@ constructor(
     @Main private val resources: Resources,
     @Background private val scope: CoroutineScope,
     configurationController: ConfigurationController,
+    private val globalSettings: GlobalSettings,
 ) {
     /** Whether this is a desktop device for the purposes of falsing. */
     val isDesktopForFalsingPurposes: StateFlow<Boolean> =
@@ -53,12 +58,22 @@ constructor(
     // TODO(441100057): This StateFlow should support Connected Displays.
     /** Whether showing the desktop status bar is enabled. */
     val useDesktopStatusBar: StateFlow<Boolean> =
-        configurationController.onConfigChanged
-            .map { resources.getBoolean(R.bool.config_useDesktopStatusBar) }
-            .onStart { emit(resources.getBoolean(R.bool.config_useDesktopStatusBar)) }
+        combine(
+                configurationController.onConfigChanged.onStart { emit(resources.configuration) },
+                globalSettings
+                    .observerFlow(Settings.Global.ARFOX_DESKTOP_MODE)
+                    .onStart { emit(Unit) },
+            ) { _, _ ->
+                isDesktopStatusBarEnabled()
+            }
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(),
-                resources.getBoolean(R.bool.config_useDesktopStatusBar),
+                isDesktopStatusBarEnabled(),
             )
+
+    private fun isDesktopStatusBarEnabled(): Boolean =
+        resources.getBoolean(R.bool.config_useDesktopStatusBar) ||
+            (resources.configuration.smallestScreenWidthDp >= 600 &&
+                globalSettings.getInt(Settings.Global.ARFOX_DESKTOP_MODE, 0) != 0)
 }

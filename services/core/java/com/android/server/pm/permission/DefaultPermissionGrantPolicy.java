@@ -763,6 +763,8 @@ final class DefaultPermissionGrantPolicy {
                     userId, CALENDAR_PERMISSIONS);
         }
 
+        grantPermissionsToSystemPackage(pm, "com.android.systemui", userId, CALENDAR_PERMISSIONS);
+
         // Contacts
         grantPermissionsToSystemPackage(pm,
                 getDefaultSystemHandlerActivityPackageForCategory(pm,

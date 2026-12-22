@@ -69,7 +69,12 @@ constructor(
 
     private val ignoredSceneChanges: Set<SceneKey> = setOf(Scenes.Shade, Scenes.QuickSettings)
     private val ignoredOverlayChanges: Set<OverlayKey> =
-        setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickActions)
+        setOf(
+            Overlays.QuickSettingsShade,
+            Overlays.NotificationsShade,
+            Overlays.QuickActions,
+            Overlays.Calendar,
+        )
 
     private val isCommunalBackgroundBlurred: Boolean by
         communalSettingsInteractor.communalBackground

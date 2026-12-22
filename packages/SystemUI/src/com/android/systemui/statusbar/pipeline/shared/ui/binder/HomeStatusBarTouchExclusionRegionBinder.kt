@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
 
 import android.graphics.Rect
 import android.graphics.Region
+import android.view.View
 import com.android.systemui.common.ui.view.onLayoutChanged
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.setSnapshotBinding
@@ -33,41 +34,50 @@ object HomeStatusBarTouchExclusionRegionBinder {
      * Reports the updated touchable region to the [PhoneStatusBarView] calculated from the touch
      * exclusion region provided.
      */
-    fun bind(view: PhoneStatusBarView, appHandlesViewModel: AppHandlesViewModel): DisposableHandle {
-        // Update touchable regions when touchableExclusionRegion changes
-        view.repeatWhenAttached {
-            view.setSnapshotBinding {
+    fun bind(view: View, appHandlesViewModel: AppHandlesViewModel): DisposableHandle {
+        val attachHandle =
+            view.repeatWhenAttached {
+                view.setSnapshotBinding {
+                    updateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
+                }
+                awaitCancellation()
+            }
+
+        val layoutHandle =
+            view.onLayoutChanged {
+                _,
+                left,
+                top,
+                right,
+                bottom,
+                oldLeft,
+                oldTop,
+                oldRight,
+                oldBottom ->
+                if (top == oldTop && left == oldLeft && right == oldRight && bottom == oldBottom) {
+                    return@onLayoutChanged
+                }
                 updateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
             }
-            awaitCancellation()
-        }
 
-        // Update touchable region when status bar bounds change
-        return view.onLayoutChanged {
-            _,
-            left,
-            top,
-            right,
-            bottom,
-            oldLeft,
-            oldTop,
-            oldRight,
-            oldBottom ->
-            if (top == oldTop && left == oldLeft && right == oldRight && bottom == oldBottom) {
-                return@onLayoutChanged
-            }
-            updateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
+        return DisposableHandle {
+            attachHandle.dispose()
+            layoutHandle.dispose()
         }
     }
 
-    private fun updateTouchableRegion(view: PhoneStatusBarView, touchableExclusionRegion: Region) {
+    private fun updateTouchableRegion(view: View, touchableExclusionRegion: Region) {
         val touchableRegion = calculateTouchableRegion(view, touchableExclusionRegion)
-        view.updateTouchableRegion(touchableRegion)
+        if (view is PhoneStatusBarView) {
+            view.updateTouchableRegion(touchableRegion)
+        } else {
+            view.viewRootImpl?.setTouchableRegion(touchableRegion)
+        }
         touchableRegion.recycle()
     }
 
     private fun calculateTouchableRegion(
-        view: PhoneStatusBarView,
+        view: View,
         touchExclusionRegion: Region,
     ): Region {
         val outBounds = Rect()

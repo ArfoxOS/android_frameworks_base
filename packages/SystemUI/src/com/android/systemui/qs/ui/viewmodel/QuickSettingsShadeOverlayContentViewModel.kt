@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -112,14 +113,20 @@ constructor(
      */
     val isTransparencyEnabled: Boolean by
         if (Flags.notificationShadeBlur()) {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported
+                combine(
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                    desktopInteractor.useDesktopStatusBar,
+                ) { blurSupported, desktop ->
+                    blurSupported && !desktop
+                }
             } else {
                 flowOf(false)
             }
             .hydratedStateOf(
                 initialValue =
                     Flags.notificationShadeBlur() &&
-                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                        !desktopInteractor.useDesktopStatusBar.value
             )
 
     val statusBarHeightPx: Int by
@@ -136,6 +143,7 @@ constructor(
      */
     fun calculateTargetBlurRadius(transitionState: TransitionState): Float {
         return when {
+            desktopInteractor.useDesktopStatusBar.value -> 0f
             !windowRootViewBlurInteractor.isBlurCurrentlySupported.value -> 0f
             Overlays.QuickSettingsShade !in transitionState.currentOverlays -> 0f
             Overlays.Bouncer in transitionState.currentOverlays -> blurConfig.maxBlurRadiusPx

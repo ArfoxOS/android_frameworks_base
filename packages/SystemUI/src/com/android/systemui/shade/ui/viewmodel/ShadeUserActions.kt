@@ -25,6 +25,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.ToSplitShade
 import com.android.systemui.scene.ui.viewmodel.SceneContainerArea
+import com.android.systemui.statusbar.core.StatusBarForDesktop
 
 private val singleShadeUserActionResult = UserActionResult(Scenes.Shade)
 private val quickSettingsSceneUserActionResult = UserActionResult(Scenes.QuickSettings)
@@ -71,6 +72,9 @@ fun splitShadeActions(): Array<Pair<UserAction, UserActionResult>> {
 fun dualShadeActions(
     twoFingerSwipeEnabled: Boolean = true
 ): Array<Pair<UserAction, UserActionResult>> {
+    if (StatusBarForDesktop.isEnabled) {
+        return emptyArray()
+    }
     return buildList {
             allPointerTypesButMouse {
                 // Don't add the "single pointer swipe down" actions for PointerType.Mouse because

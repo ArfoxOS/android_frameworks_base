@@ -28,6 +28,7 @@ import com.android.systemui.scene.ui.composable.transitions.communalToSingleShad
 import com.android.systemui.scene.ui.composable.transitions.communalToSplitShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.dreamToCommunalTransition
 import com.android.systemui.scene.ui.composable.transitions.dreamToGoneTransition
+import com.android.systemui.calendar.ui.composable.CalendarOverlayDefaults
 import com.android.systemui.scene.ui.composable.transitions.dreamToNotificationsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.dreamToQuickSettingsShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.dreamToQuickSettingsTransition
@@ -409,6 +410,10 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             // Overlay transitions
 
             to(Overlays.QuickActions) { toQuickActionsTransition() }
+            to(Overlays.Calendar) {
+                spec = androidx.compose.animation.core.tween(durationMillis = 220)
+                fade(CalendarOverlayDefaults.Elements.Panel)
+            }
 
             sharedBouncerTransitions(toBouncerTransitionViewModel = toBouncerTransitionViewModel)
             from(Overlays.Bouncer, to = Scenes.Gone) { bouncerToGoneTransition() }

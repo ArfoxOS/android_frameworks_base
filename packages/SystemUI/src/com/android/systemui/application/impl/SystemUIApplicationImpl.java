@@ -24,9 +24,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.database.ContentObserver;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import android.os.Trace;
+import android.provider.Settings;
 import android.tracing.perfetto.InitArguments;
 import android.util.Log;
 import android.util.TimingsTraceLog;
@@ -53,6 +56,7 @@ import com.android.systemui.dagger.SysUIComponent;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.res.R;
+import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.phone.ConfigurationForwarder;
 import com.android.systemui.util.NotificationChannels;
 import com.android.wm.shell.dagger.HasWMComponent;
@@ -110,6 +114,11 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
     @Override
     public void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        SceneContainerFlag.isEnabledOnVariant =
+                base.getResources().getConfiguration().smallestScreenWidthDp >= 600
+                        && Settings.Global.getInt(
+                                base.getContentResolver(), Settings.Global.ARFOX_DESKTOP_MODE, 0)
+                                != 0;
     }
 
     protected GlobalRootComponent getRootComponent() {
@@ -121,6 +130,29 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
     public void onCreate() {
         super.onCreate();
         Log.v(TAG, "SystemUIApplication created.");
+        if (!isSubprocess()) {
+            final Handler mainHandler = new Handler(Looper.getMainLooper());
+            getContentResolver().registerContentObserver(
+                    Settings.Global.getUriFor(Settings.Global.ARFOX_DESKTOP_MODE),
+                    false,
+                    new ContentObserver(mainHandler) {
+                        @Override
+                        public void onChange(boolean selfChange) {
+                            boolean enabled =
+                                    getResources().getConfiguration().smallestScreenWidthDp >= 600
+                                            && Settings.Global.getInt(
+                                                    getContentResolver(),
+                                                    Settings.Global.ARFOX_DESKTOP_MODE,
+                                                    0) != 0;
+                            if (enabled != SceneContainerFlag.isEnabledOnVariant) {
+                                Log.i(TAG, "ARFOX_DESKTOP_MODE changed to " + enabled
+                                        + ", restarting SystemUI to apply shade mode");
+                                mainHandler.postDelayed(
+                                        () -> Process.killProcess(Process.myPid()), 150);
+                            }
+                        }
+                    });
+        }
         // This line is used to setup Dagger's dependency injection and should be kept at the
         // top of this method.
         TimingsTraceLog log = new TimingsTraceLog("SystemUIBootTiming",
