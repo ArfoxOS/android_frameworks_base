@@ -296,16 +296,27 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             SystemProperties.set(key, value);
         }
 
+        private static final File METADATA_OTA_DIR = new File("/metadata/ota");
+        private static final File METADATA_UNCRYPT_PACKAGE_FILE =
+                new File(METADATA_OTA_DIR, "uncrypt_file");
+
+        private static File getUncryptPackageFile() {
+            if (METADATA_OTA_DIR.isDirectory() && METADATA_OTA_DIR.canWrite()) {
+                return METADATA_UNCRYPT_PACKAGE_FILE;
+            }
+            return RecoverySystem.UNCRYPT_PACKAGE_FILE;
+        }
+
         public boolean uncryptPackageFileDelete() {
-            return RecoverySystem.UNCRYPT_PACKAGE_FILE.delete();
+            return getUncryptPackageFile().delete();
         }
 
         public String getUncryptPackageFileName() {
-            return RecoverySystem.UNCRYPT_PACKAGE_FILE.getName();
+            return getUncryptPackageFile().getName();
         }
 
         public FileWriter getUncryptPackageFileWriter() throws IOException {
-            return new FileWriter(RecoverySystem.UNCRYPT_PACKAGE_FILE);
+            return new FileWriter(getUncryptPackageFile());
         }
 
         public UncryptSocket connectService() {
